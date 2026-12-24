@@ -1,0 +1,8 @@
+From: Dana Levi <dana@example.com>
+Subject: Lunch on Sunday
+
+Hi Idan,
+Are we still meeting on Sunday at 12:00?
+Here is the menu: https://example.com/menu
+
+Attachment: menu.pdf
