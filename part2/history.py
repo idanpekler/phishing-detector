@@ -10,6 +10,7 @@ def connect():
         dbname="phishing",
         user="postgres",
         password=os.environ["DB_PASSWORD"],
+        connect_timeout=5,
         row_factory=dict_row,
     )
 
