@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Phishing Detector</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; color: #222; }
+        form, .result { border: 1px solid #ccc; border-radius: 8px; padding: 20px; margin-top: 20px; }
+        button { padding: 8px 20px; background: #1a56b0; color: white; border: none; border-radius: 6px; cursor: pointer; }
+        .score { font-size: 32px; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
+        .error { color: #b00020; }
+    </style>
+</head>
+<body>
+    <h1>Phishing Detector</h1>
+    <p>Upload an email as a text file to check if it looks like phishing.</p>
+
+    <form method="post" enctype="multipart/form-data">
+        <input type="file" name="email_file" accept=".txt,.eml">
+        <button type="submit">Scan email</button>
+    </form>
+
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
+
+    {% if analysis %}
+        <div class="result">
+            <div class="score">{{ analysis.score }} / 100</div>
+            <h2>{{ analysis.result }}</h2>
+            <ul>
+                {% for reason in analysis.reasons %}
+                    <li>{{ reason }}</li>
+                {% else %}
+                    <li>No suspicious signs found</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <h2>Scan history</h2>
+    {% if history %}
+        <table>
+            <tr>
+                <th>Time</th>
+                <th>File ID</th>
+                <th>Score</th>
+                <th>Result</th>
+            </tr>
+            {% for record in history %}
+                <tr>
+                    <td>{{ record.time }}</td>
+                    <td>{{ record.file }}</td>
+                    <td>{{ record.score }}</td>
+                    <td>{{ record.result }}</td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>No scans yet</p>
+    {% endif %}
+</body>
+</html>

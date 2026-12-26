@@ -1,0 +1,34 @@
+From: "PayPal" <support@paypa1.com>
+To: user@example.com
+Subject: =?utf-8?b?15PXl9eV16M=?=
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============8542075872857991919=="
+
+--===============8542075872857991919==
+Content-Type: multipart/alternative;
+ boundary="===============0347674074369166403=="
+
+--===============0347674074369166403==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+15zXl9elINeb15DXnyBodHRwOi8vMTkyLjAuMi4xNS9sb2dpbgo=
+
+--===============0347674074369166403==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
+
+PGEgaHJlZj0iaHR0cDovL3BheXBhbC1sb2dpbi54eXoveCI+15zXl9elPC9hPgo=
+
+--===============0347674074369166403==--
+
+--===============8542075872857991919==
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="invoice.pdf.exe"
+MIME-Version: 1.0
+
+aGFybWxlc3Mgc2FtcGxl
+
+--===============8542075872857991919==--

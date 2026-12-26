@@ -9,3 +9,5 @@ history.jsonl
 .terraform/
 *.tfvars
 .env
+!part1/samples/*.eml
+!part2/samples/*.eml

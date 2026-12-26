@@ -1,0 +1,6 @@
+From: Netflix <billing@netfllx.com>
+Subject: Update your payment
+
+Hello,
+We could not charge your card.
+https://account.netfix.com/billing

@@ -1,0 +1,11 @@
+From: PayPal Support <support@paypa1.com>
+Subject: Urgent! Your account will be closed
+
+Dear customer,
+Your account will be closed in 24 hours.
+Click here to verify your password:
+http://192.0.2.15/login
+https://example.com
+http://paypal-login.xyz/verify
+
+Attachment: invoice.pdf.exe
