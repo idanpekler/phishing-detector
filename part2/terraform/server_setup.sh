@@ -15,9 +15,9 @@ cat > start.sh <<'START'
 #!/bin/bash
 set -e
 export DB_HOST="${db_host}"
-DB_PASSWORD=$(aws secretsmanager get-secret-value --region eu-north-1 --secret-id "${db_secret}" --query SecretString --output text | python3 -c "import json, sys; print(json.load(sys.stdin)['password'])")
+export DB_SECRET="${db_secret}"
 HASH_KEY=$(aws secretsmanager get-secret-value --region eu-north-1 --secret-id "${hash_secret}" --query SecretString --output text)
-export DB_PASSWORD HASH_KEY
+export HASH_KEY
 venv/bin/python setup_db.py
 exec venv/bin/gunicorn --bind 0.0.0.0:5000 --workers 2 app:app
 START

@@ -12,15 +12,16 @@ SUSPICIOUS_ENDINGS = (
 )
 
 KNOWN_BRANDS = {
-    "paypal": ("paypal.com", "paypalobjects.com"),
+    "paypal": ("paypal.com", "paypalobjects.com", "paypal.me"),
     "google": (
         "google.com", "google.co.il", "googleapis.com", "googleusercontent.com",
         "googlemail.com", "google-analytics.com", "googletagmanager.com",
+        "google.de", "withgoogle.com", "c.gle", "g.co", "goo.gl",
     ),
-    "microsoft": ("microsoft.com", "microsoftonline.com", "microsoft365.com"),
+    "microsoft": ("microsoft.com", "microsoftonline.com", "microsoft365.com", "outlook.com", "aka.ms"),
     "amazon": (
         "amazon.com", "amazon.co.uk", "amazon.de", "amazonaws.com", "amazonses.com",
-        "media-amazon.com", "ssl-images-amazon.com",
+        "media-amazon.com", "ssl-images-amazon.com", "awstrack.me",
     ),
     "facebook": ("facebook.com", "facebookmail.com"),
     "instagram": ("instagram.com",),
@@ -28,7 +29,7 @@ KNOWN_BRANDS = {
     "linkedin": ("linkedin.com",),
     "whatsapp": ("whatsapp.com", "whatsapp.net"),
     "dropbox": ("dropbox.com", "dropboxmail.com", "dropboxusercontent.com"),
-    "github": ("github.com", "githubusercontent.com", "githubassets.com"),
+    "github": ("github.com", "githubusercontent.com", "githubassets.com", "github.io"),
     "apple": ("apple.com",),
     "spotify": ("spotify.com", "spotifycdn.com"),
     "aliexpress": ("aliexpress.com",),
@@ -115,17 +116,48 @@ def is_ip(host):
         return False
 
 
-def get_hosts(text):
-    hosts = []
-    for link in re.findall(r"https?://[^\s\"'<>()]+", text, re.IGNORECASE):
+def get_links(text):
+    links = []
+    for link in re.findall(r"(?:https?://|www\.)[^\s\"'<>()]+", text, re.IGNORECASE):
+        if link.lower().startswith("www."):
+            link = "http://" + link
+
         try:
-            host = urlparse(link.rstrip(".,;:!?]")).hostname
+            parsed = urlparse(link.rstrip(".,;:!?]"))
         except ValueError:
             continue
 
-        if host and host not in hosts:
-            hosts.append(host)
+        if parsed.hostname:
+            links.append(parsed)
+    return links
+
+
+def get_hosts(text):
+    hosts = []
+    for link in get_links(text):
+        if link.hostname not in hosts:
+            hosts.append(link.hostname)
     return hosts
+
+
+def has_hidden_address(text):
+    for link in get_links(text):
+        if link.username:
+            return True
+    return False
+
+
+def has_misleading_text(text):
+    pattern = r"<a\s[^>]{0,500}href=[\"']?([^\"'\s>]+)[^>]{0,500}>(.{0,500}?)</a>"
+
+    for address, shown in re.findall(pattern, text, re.IGNORECASE | re.DOTALL):
+        shown = re.sub(r"<[^>]*>", "", shown).lower()
+
+        for host in get_hosts(address):
+            for real_domains in KNOWN_BRANDS.values():
+                if any(domain in shown for domain in real_domains) and not is_real(host, real_domains):
+                    return True
+    return False
 
 
 def read_email(data):
@@ -169,6 +201,14 @@ def analyze(text):
             score += 30
             reasons.append("Link pretends to be a known company: " + host)
 
+    if has_hidden_address(text):
+        score += 30
+        reasons.append("Link hides its real address with @")
+
+    if has_misleading_text(text):
+        score += 30
+        reasons.append("Link shows a known company but leads to another site")
+
     for line in text.splitlines():
         if line.startswith("From:"):
             sender_name = line.replace("From:", "").split("<")[0]
@@ -185,7 +225,7 @@ def analyze(text):
             filename = line.replace("Attachment:", "").strip().lower()
 
             if filename.endswith(DANGEROUS_FILES):
-                score += 25
+                score += 30
                 reasons.append("Dangerous attachment type: " + filename)
 
             parts = filename.split(".")

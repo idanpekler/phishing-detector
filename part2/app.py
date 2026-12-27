@@ -3,12 +3,16 @@ import secrets
 import socket
 import uuid
 
+import psycopg
+from botocore.exceptions import BotoCoreError, ClientError
 from flask import Flask, g, render_template, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from detector import analyze, read_email
 from history import load_history, save_history
 from privacy import protect, remove_file_names
+
+DATABASE_ERRORS = (psycopg.Error, BotoCoreError, ClientError)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -43,7 +47,7 @@ def health():
 @app.errorhandler(413)
 def file_too_large(e):
     error = "File is too large (max 1 MB)"
-    return render_template("index.html", error=error, history=load_history(g.session_hash)), 413
+    return render_template("index.html", error=error, history=update_history()), 413
 
 
 def save_scan(data, analysis):
@@ -59,8 +63,19 @@ def save_scan(data, analysis):
     })
 
 
+def update_history(data=None, analysis=None):
+    try:
+        if analysis:
+            save_scan(data, analysis)
+        return load_history(g.session_hash)
+    except DATABASE_ERRORS as error:
+        app.logger.error("Database problem: %s", type(error).__name__)
+        return None
+
+
 @app.route("/", methods=["GET", "POST"])
 def home():
+    data = None
     analysis = None
     error = None
 
@@ -75,13 +90,12 @@ def home():
                 error = "This is not an email file"
             elif text.strip():
                 analysis = analyze(text)
-                save_scan(data, analysis)
             else:
                 error = "The file is empty"
         else:
             error = "Please choose a file first"
 
-    history = load_history(g.session_hash)
+    history = update_history(data, analysis)
     return render_template("index.html", analysis=analysis, error=error, history=history)
 
 

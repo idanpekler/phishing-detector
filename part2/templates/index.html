@@ -58,6 +58,8 @@
                 </tr>
             {% endfor %}
         </table>
+    {% elif history is none %}
+        <p class="error">History is not available right now</p>
     {% else %}
         <p>No scans yet</p>
     {% endif %}

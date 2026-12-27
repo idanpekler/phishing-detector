@@ -27,6 +27,19 @@ class DetectorTests(unittest.TestCase):
         self.assertEqual(score("From: PayPal <help@randomshop.com>"), 30)
         self.assertEqual(score("From: PayPal <service@paypal.com>"), 0)
 
+    def test_dangerous_file_alone_is_suspicious(self):
+        self.assertEqual(analyze("Attachment: virus.exe")["result"], "Suspicious")
+
+    def test_link_without_http_is_found(self):
+        self.assertEqual(score("www.paypa1.com/login"), 30)
+
+    def test_link_that_hides_its_address(self):
+        self.assertEqual(score("http://paypal.com@evil.com/login"), 30)
+
+    def test_link_text_must_match_the_address(self):
+        self.assertEqual(score('<a href="http://evil.com">https://paypal.com</a>'), 30)
+        self.assertEqual(score('<a href="https://www.paypal.com/a">paypal.com</a>'), 0)
+
     def test_link_inside_brackets_is_found(self):
         self.assertEqual(score("(http://192.0.2.15/login)"), 30)
 

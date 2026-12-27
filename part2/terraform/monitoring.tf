@@ -54,6 +54,32 @@ resource "aws_cloudwatch_metric_alarm" "errors" {
   }
 }
 
+resource "aws_cloudwatch_log_metric_filter" "log_errors" {
+  name           = "phishing-log-errors"
+  log_group_name = aws_cloudwatch_log_group.app.name
+  pattern        = "ERROR"
+
+  metric_transformation {
+    name      = "LogErrors"
+    namespace = "Phishing"
+    value     = "1"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "log_errors" {
+  alarm_name          = "phishing-log-errors"
+  alarm_description   = "The app wrote an error to the log, for example a database problem"
+  namespace           = "Phishing"
+  metric_name         = "LogErrors"
+  statistic           = "Sum"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  period              = 60
+  evaluation_periods  = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+}
+
 resource "aws_cloudwatch_metric_alarm" "high_cpu" {
   count = var.server_count
 

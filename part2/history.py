@@ -1,7 +1,18 @@
+import json
 import os
 
+import boto3
 import psycopg
 from psycopg.rows import dict_row
+
+
+def get_password():
+    if "DB_SECRET" not in os.environ:
+        return os.environ["DB_PASSWORD"]
+
+    client = boto3.client("secretsmanager", region_name="eu-north-1")
+    secret = client.get_secret_value(SecretId=os.environ["DB_SECRET"])
+    return json.loads(secret["SecretString"])["password"]
 
 
 def connect():
@@ -9,7 +20,7 @@ def connect():
         host=os.environ.get("DB_HOST", "localhost"),
         dbname="phishing",
         user="postgres",
-        password=os.environ["DB_PASSWORD"],
+        password=get_password(),
         connect_timeout=5,
         row_factory=dict_row,
     )

@@ -15,9 +15,11 @@ The detector looks for known warning signs. Each one adds points, up to 100.
 |---|---|
 | Link to an IP address instead of a name | 30 |
 | Link that imitates a known company | 30 |
+| Link that hides its real address (`paypal.com@evil.com`) | 30 |
+| Link that shows a known company but leads to another site | 30 |
 | Sender that imitates a known company (`paypa1.com`) | 30 |
 | Sender name of a known company with an unrelated address (`PayPal <help@randomshop.com>`) | 30 |
-| Dangerous attachment (`.exe`, `.docm`...) | 25 |
+| Dangerous attachment (`.exe`, `.docm`...) | 30 |
 | Double file extension (`invoice.pdf.exe`) | 15 |
 | Uncommon domain ending (`.xyz`) | 10 |
 | Suspicious wording, in English or Hebrew | 5 each |
@@ -66,6 +68,8 @@ flowchart TD
 - **No passwords in the code.** AWS creates the database password and keeps it in Secrets Manager.
 - **Least privilege.** The servers can only read the app code and two secrets, send logs and metrics, and be managed by Systems Manager.
 - **`/health` does not check the database.** If the database has a short problem, I do not want the load balancer to remove both servers.
+- **The site works without the database.** If the database fails, emails are still scanned, and only the history is missing.
+- **The database password is read from Secrets Manager on every connection**, because AWS changes it every 7 days.
 - **No NAT Gateway and no Auto Scaling**, to keep the cost and the setup small.
 
 ## Privacy
@@ -85,6 +89,7 @@ The CloudWatch dashboard `phishing-detector` shows healthy servers, CPU, request
 |---|---|
 | `phishing-server-down` | Fewer healthy servers than expected for 2 minutes |
 | `phishing-errors` | 5 or more app errors in one minute |
+| `phishing-log-errors` | The app wrote an error to the log, for example a database problem |
 | `phishing-high-cpu` | CPU above 80% for 10 minutes |
 
 ![Application logs](docs/screenshots/7-application-logs.png)
@@ -168,6 +173,12 @@ You need Terraform and the AWS CLI.
 
 It takes about 10 minutes, mostly for the database. Terraform prints the website address at the end. AWS also sends an email to confirm the alerts.
 
+The database takes the longest, so it can be created in advance:
+
+```
+terraform apply -target=aws_db_instance.main
+```
+
 To add a server, change `server_count` in `servers.tf` and run `terraform apply` again.
 
 To delete everything:
@@ -182,7 +193,6 @@ terraform destroy
 - **Updating the code replaces both servers together**, so there are a few minutes of downtime. A rolling update would fix this.
 - **The database runs in one zone.** Multi-AZ would keep it available if that zone fails, but it costs more.
 - **The app uses the main database user.** A separate user with fewer permissions would be safer.
-- **The database password changes automatically every 7 days**, and the servers read it only when the app starts. After a change, the app needs a restart.
 - **The list of known companies is short**, so some fake or real addresses can be classified wrongly.
 
 ## Performance
