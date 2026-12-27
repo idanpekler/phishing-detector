@@ -23,7 +23,10 @@ def load_history():
     records = []
     with open(HISTORY_FILE, encoding="utf-8") as file:
         for line in file:
-            records.append(json.loads(line))
+            try:
+                records.append(json.loads(line))
+            except ValueError:
+                continue
 
     records.reverse()
     return records[:10]

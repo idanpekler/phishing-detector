@@ -71,7 +71,9 @@ def home():
             data = uploaded.read()
             text = read_email(data)
 
-            if text.strip():
+            if b"\x00" in data:
+                error = "This is not an email file"
+            elif text.strip():
                 analysis = analyze(text)
                 save_scan(data, analysis)
             else:

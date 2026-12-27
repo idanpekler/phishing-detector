@@ -22,9 +22,12 @@ def home():
         uploaded = request.files.get("email_file")
 
         if uploaded and uploaded.filename:
-            text = read_email(uploaded.read())
+            data = uploaded.read()
+            text = read_email(data)
 
-            if text.strip():
+            if b"\x00" in data:
+                error = "This is not an email file"
+            elif text.strip():
                 analysis = analyze(text)
                 save_history(uploaded.filename, analysis)
             else:

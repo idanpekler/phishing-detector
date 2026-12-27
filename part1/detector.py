@@ -1,3 +1,4 @@
+import ipaddress
 import re
 import sys
 from difflib import SequenceMatcher
@@ -13,21 +14,31 @@ SUSPICIOUS_ENDINGS = (
 )
 
 KNOWN_BRANDS = {
-    "paypal": ("paypal.com",),
-    "google": ("google.com", "google.co.il", "googleapis.com"),
-    "microsoft": ("microsoft.com", "microsoftonline.com"),
-    "amazon": ("amazon.com", "amazon.co.uk", "amazonaws.com"),
+    "paypal": ("paypal.com", "paypalobjects.com"),
+    "google": (
+        "google.com", "google.co.il", "googleapis.com", "googleusercontent.com",
+        "googlemail.com", "google-analytics.com", "googletagmanager.com",
+    ),
+    "microsoft": ("microsoft.com", "microsoftonline.com", "microsoft365.com"),
+    "amazon": (
+        "amazon.com", "amazon.co.uk", "amazon.de", "amazonaws.com", "amazonses.com",
+        "media-amazon.com", "ssl-images-amazon.com",
+    ),
     "facebook": ("facebook.com", "facebookmail.com"),
     "instagram": ("instagram.com",),
     "netflix": ("netflix.com",),
     "linkedin": ("linkedin.com",),
-    "whatsapp": ("whatsapp.com",),
-    "dropbox": ("dropbox.com",),
-    "github": ("github.com",),
+    "whatsapp": ("whatsapp.com", "whatsapp.net"),
+    "dropbox": ("dropbox.com", "dropboxmail.com", "dropboxusercontent.com"),
+    "github": ("github.com", "githubusercontent.com", "githubassets.com"),
+    "apple": ("apple.com",),
+    "spotify": ("spotify.com", "spotifycdn.com"),
+    "aliexpress": ("aliexpress.com",),
     "fedex": ("fedex.com",),
     "leumi": ("leumi.co.il", "bankleumi.co.il"),
     "hapoalim": ("bankhapoalim.co.il",),
     "isracard": ("isracard.co.il",),
+    "discountbank": ("discountbank.co.il",),
 }
 
 SUSPICIOUS_PHRASES = [
@@ -53,7 +64,10 @@ SUSPICIOUS_PHRASES = [
     "לקוח יקר",
 ]
 
-DANGEROUS_FILES = (".exe", ".bat", ".js", ".scr", ".cmd", ".vbs", ".msi", ".ps1")
+DANGEROUS_FILES = (
+    ".exe", ".bat", ".js", ".scr", ".cmd", ".vbs", ".msi", ".ps1",
+    ".docm", ".xlsm", ".html", ".iso", ".lnk", ".hta", ".jar",
+)
 DOCUMENT_TYPES = ("pdf", "doc", "docx", "xls", "xlsx", "jpg", "png", "txt")
 
 
@@ -81,6 +95,26 @@ def is_fake(domain):
         if looks_like(brand, clean) and not is_real(domain, real_domains):
             return True
     return False
+
+
+def is_fake_name(name, domain):
+    words = re.findall(r"\w+", name.lower())
+
+    for brand, real_domains in KNOWN_BRANDS.items():
+        if brand in words and not is_real(domain, real_domains):
+            return True
+    return False
+
+
+def is_ip(host):
+    if host.isdigit():
+        return True
+
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
 
 
 def get_hosts(text):
@@ -125,7 +159,7 @@ def analyze(text):
     reasons = []
 
     for host in get_hosts(text):
-        if host.replace(".", "").isdigit():
+        if is_ip(host):
             score += 30
             reasons.append("Link uses an IP address: " + host)
 
@@ -139,11 +173,15 @@ def analyze(text):
 
     for line in text.splitlines():
         if line.startswith("From:"):
+            sender_name = line.replace("From:", "").split("<")[0]
             sender_domain = line.split("@")[-1].replace(">", "").strip().lower()
 
             if is_fake(sender_domain):
                 score += 30
                 reasons.append("Sender pretends to be a known company: " + sender_domain)
+            elif is_fake_name(sender_name, sender_domain):
+                score += 30
+                reasons.append("Sender name does not match the address: " + sender_domain)
 
         if line.startswith("Attachment:"):
             filename = line.replace("Attachment:", "").strip().lower()
